@@ -48,27 +48,27 @@ const flyP = i => fly(P[i].fly, 0, P[i]);
 
 // ---------- globe, then map ----------
 let W = 0, H = 0, wide = true;
-function size() { if (!home.clientHeight) return; W = pin.clientWidth; H = home.clientHeight; wide = W > 820; stage.style.height = H * 3 + 'px'; draw(); }
+function size() { if (!home.clientHeight) return; W = pin.clientWidth; H = home.clientHeight; wide = W > 820; stage.style.height = H * 2.5 + 'px'; draw(); }
 function draw() {
   if (!H || home.hidden) return;
-  const u = Math.max(0, Math.min(2, (home.scrollTop - stage.offsetTop) / H)), a = cl(u), b = seg(u, 1.04, 1.96), T15 = .26795;
+  const u = cl((home.scrollTop - stage.offsetTop) / (1.5 * H)), a = seg(u, .02, .36), b = seg(u, .55, .92), T15 = .26795;
   const D = rpx => 1 / Math.sin(Math.atan(rpx * 2 * T15 / H));
   // opening: planet rising from the bottom edge
   const heroB = $('hero').offsetTop + $('hero').offsetHeight, r0 = wide ? Math.min(W * .5, H * 1.1) : Math.max(W * .72, H * .4), top0 = wide ? H * .5 : Math.max(heroB + 24, H * .5), c0 = top0 + r0;
   // Africa
-  const rb = $('reach').offsetTop, r1 = wide ? Math.min(H * .44, W * .28) : Math.min(rb * .5, W * .47), c1 = wide ? H * .5 : rb * .5 + 4;
+  const rb = $('reach').offsetTop + $('reach').offsetHeight, r1 = wide ? Math.min(H * .47, W * .3) : (H - rb) * .62, c1 = wide ? H * .52 : rb + r1 + 14;
   // Zimbabwe, in the space the card leaves free
   const dk = $('dock'), zw = wide ? W - dk.offsetWidth - parseFloat(getComputedStyle(dk).right) : W, zh = wide ? H : H - dk.offsetHeight, far = now === 0, span = far ? 10.6 : 7.9, k = Math.min(zw / 1.02, zh * .95), d2 = 1 + span * Math.PI / 180 * H / (2 * T15 * k);
-  const f = [lerp(-30, -8, a), lerp(24, wide ? 17 : 21, a), lerp(D(r0), D(r1), a), 0, lerp(c0 / H - .5, c1 / H - .5, a)], g = [far ? -17.4 : -18.95, far ? 29.7 : 29.45, d2, (zw / 2 - W / 2) / W, (zh / 2 - H / 2) / H + (wide ? 0 : .012)];
+  const f = [lerp(-34, -1, a), lerp(24, wide ? 17 : 21, a), lerp(D(r0), D(r1), a), 0, lerp(c0 / H - .5, c1 / H - .5, a)], g = [far ? -17.4 : -18.95, far ? 29.7 : 29.45, d2, (zw / 2 - W / 2) / W, (zh / 2 - H / 2) / H + (wide ? 0 : .012)];
   if (X.on) return handDraw();
   GV.hand = false; GV.land = Math.max(0, 1 - b * 1.25); GV.lat = lerp(f[0], g[0], b) + X.offLat; GV.lon = lerp(f[1], g[1], b) + X.off; GV.D = 1 + Math.exp(lerp(Math.log(f[2] - 1), Math.log(g[2] - 1), b)); GV.ox = lerp(wide ? a * .2 : 0, g[3], b); GV.oy = lerp(f[4], g[4], b); GV.z = b; GV.draw = Math.max(entered ? .62 : 0, a); GV.calm = calm.matches; GV.dirty = 1;
-  // the words and cards are real page content and scroll by themselves; only the globe is drawn here
-  for (const [e, o] of [[$('hero'), 1], [$('reach'), 1 - seg(u, 1.12, 1.5)], [dk, 1]]) { e.style.opacity = o; e.style.visibility = o > .02 ? 'visible' : 'hidden'; }
-  { const r = lerp(r0, r1, a), y = lerp(c0, c1, a), x = W / 2 + (wide ? a * .2 * W : 0); $('flare').style.opacity = 1 - a; $('flare').style.left = (x + r * .64) + 'px'; $('flare').style.top = (y - r * .77) + 'px'; $('ball').style.top = (wide ? c0 - r0 : top0) + 'px'; }
-  document.querySelectorAll('.ctry').forEach(e => e.classList.toggle('show', u > .8 && u < 1.2)); document.querySelectorAll('.pin').forEach(e => e.classList.toggle('show', u > 1.86));
-  { const G = $('grab'), r = lerp(r0, r1, a) * .97, x = W / 2 + (wide ? a * .2 * W : 0), y = lerp(c0, c1, a); G.style.cssText = u > 1.1 ? 'display:none' : `width:${2 * r}px;height:${2 * r}px;left:${x - r}px;top:${y - r}px`; } $('dn').classList.toggle('no', u > 1.1 || u > .5 && u < .95); $('dn').classList.toggle('sm', u > .2);
-  $('mv').classList.toggle('show', u > 1.95); $('mv').style.bottom = (wide ? 24 : dk.offsetHeight + 10) + 'px';
-  $('cb').classList.toggle('up', !wide && u > 1.2 && home.scrollTop < stage.offsetHeight - H * .6);
+  const fade = (e, o, y) => { e.style.opacity = o; e.style.visibility = o > .02 ? 'visible' : 'hidden'; e.style.transform = `translateY(${y}px)`; };
+  const h = 1 - seg(u, .03, .2); fade($('hero'), h, (h - 1) * 40); const rr = seg(u, .24, .36) * (1 - seg(u, .54, .64)); fade($('reach'), rr, (1 - rr) * 24); const dd = seg(u, .74, .92); fade(dk, dd, (1 - dd) * 60);
+  $('flare').style.opacity = 1 - a; $('flare').style.left = (W / 2 + r0 * .64) + 'px'; $('flare').style.top = (c0 - r0 * .77) + 'px'; $('ball').style.top = (wide ? c0 - r0 : top0) + 'px';
+  document.querySelectorAll('.ctry').forEach(e => e.classList.toggle('show', rr > .5)); document.querySelectorAll('.pin').forEach(e => e.classList.toggle('show', u > .86));
+  { const G = $('grab'), r = lerp(r0, r1, a) * .97, x = W / 2 + (wide ? a * .2 * W : 0), y = lerp(c0, c1, a); G.style.cssText = u > .54 ? 'display:none' : `width:${2 * r}px;height:${2 * r}px;left:${x - r}px;top:${y - r}px`; } $('dn').classList.toggle('no', u > .54); $('dn').classList.toggle('sm', u > .15);
+  $('mv').classList.toggle('show', dd > .9); $('mv').style.bottom = (wide ? 24 : dk.offsetHeight + 10) + 'px';
+  $('cb').classList.toggle('up', !wide && u > .22 && home.scrollTop < stage.offsetHeight - H * .6);
   GV.live = $('fly').hidden && home.scrollTop < stage.offsetHeight;
 }
 
@@ -102,7 +102,7 @@ function hands(n) {
 }
 function handsOff() { if (!X.on) return; X.on = false; X.t++; X.v = X.vl = 0; X.lon = wrap(X.lon); X.lat = wrap(X.lat); home.style.overflow = ''; pin.classList.remove('hand'); $('xp').hidden = true; $('cb').hidden = false; GV.soft = performance.now() + 900; draw(); }
 $('xc').innerHTML = Object.keys(CT).map(n => `<button data-c="${n}">${n}</button>`).join('');
-$('xd').onclick = handsOff; $('dn').onclick = () => home.scrollTo({top: H * (home.scrollTop < H * .6 ? 1 : 2), behavior: calm.matches ? 'auto' : 'smooth'});
+$('xd').onclick = handsOff; $('dn').onclick = () => home.scrollTo({top: H * (home.scrollTop < H * .4 ? .675 : 1.5), behavior: calm.matches ? 'auto' : 'smooth'});
 const zoom = k => { X.t++; const D = cl(1 + (X.D - 1) * k, 1.09, 7), a = X.D, t0 = performance.now(), id = X.t, f = now => { if (id !== X.t) return; const p = cl((now - t0) / 260); X.D = lerp(a, D, ease(p)); handDraw(); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 $('zi').onclick = () => zoom(.62); $('zo').onclick = () => zoom(1.6);
 { const F = new Map(); let free = false, gap = 0, moved = false, mode = 0, sx = 0, sy = 0, lt = 0, run = 0;
@@ -125,7 +125,10 @@ $('zi').onclick = () => zoom(.62); $('zo').onclick = () => zoom(1.6);
   pin.addEventListener('wheel', e => { if (!X.on || e.target.closest('#xb')) return; e.preventDefault(); X.t++; X.D = 1 + (X.D - 1) * Math.exp(cl(e.deltaY, -120, 120) * .0022); handDraw(); clearTimeout(lt); settle(); }, {passive: false});
   addEventListener('keydown', e => { if (!X.on || !$('dlg').hidden || !$('fly').hidden) return; const s = perPx() * 60, K = {ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s]}[e.key]; if (K) { X.lon += K[0]; X.lat += K[1]; X.t++; handDraw(); } else if (e.key === '+' || e.key === '=') zoom(.62); else if (e.key === '-') zoom(1.6); });
   let ly = 0; home.addEventListener('scroll', () => { const d = Math.abs(home.scrollTop - ly); ly = home.scrollTop; if (entered && !X.on && (X.off || X.offLat)) { X.vl = 0; X.offLat = wrap(X.offLat) * Math.max(0, 1 - d / 160); if (Math.abs(X.offLat) < .1) X.offLat = 0; X.v = 0; X.off = wrap(X.off) * Math.max(0, 1 - d / 160); if (Math.abs(X.off) < .1) X.off = 0; } }, {passive: true});
+  // opening spin: Africa turns into view
+  if (X.off) { const t0 = performance.now(), f = now => { if (F.size || X.on || home.scrollTop > 40) { if (!F.size) X.off = 0; return; } const p = cl((now - t0) / 2600); X.off = -70 * Math.pow(1 - p, 3); draw(); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 }
+let seen = -1; GV.sync = () => { if (!X.on && home.scrollTop !== seen) { seen = home.scrollTop; draw(); } };
 let entered = false, ask = 0; const req = () => { if (!ask) ask = requestAnimationFrame(() => { ask = 0; draw(); }); };
 home.addEventListener('scroll', req, {passive: true}); new ResizeObserver(size).observe(home); new ResizeObserver(req).observe($('dock'));
 setTimeout(() => { entered = true; req(); }, 900);
@@ -196,7 +199,7 @@ document.addEventListener('click', e => {
   if (b = q('[data-go]')) { if (b.dataset.go === 'home' && cur === 'home') home.scrollTo({top: 0, behavior: calm.matches ? 'auto' : 'smooth'}); show(b.dataset.go, true); }
   else if (b = q('[data-fly]')) fly([b.dataset.fly], 0);
   else if (b = q('[data-p]')) flyP(+b.dataset.p);
-  else if (b = q('[data-x]')) hands(home.scrollTop > H * 1.5 ? '' : 'All Africa');
+  else if (b = q('[data-x]')) hands(home.scrollTop > H ? '' : 'All Africa');
   else if (b = q('[data-c]')) hands(b.dataset.c);
   else if (b = q('[data-d]')) details(+b.dataset.d);
   else if (b = q('[data-i]')) { pick(+b.dataset.i); if (X.on) details(+b.dataset.i); }
