@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spartan Gold 3D equipment guide</title>
+<meta name="description" content="Gold plants, sheds and fuel tanks from Spartan Gold Engineering, Harare. See the sites on a live map, the people, and 17 machines in moving 3D.">
+<link rel="icon" href="shared/logo.svg"><link rel="preload" href="font/fg.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script></head><body>
+<header id="top"><button class="brand" data-go="home" aria-label="Spartan Gold, back to the start"><img src="shared/logo.svg" alt="" width="44" height="44"><b>Spartan Gold</b></button>
+<nav aria-label="Sections"><a data-to="projects">Projects</a><a data-to="wheel">Machines</a><a data-to="people">People</a><a data-to="plan">Plan a plant</a><a data-to="contact">Contact</a></nav>
+<select id="menu" aria-label="Go to"><option value="">Menu</option><option value="projects">Projects</option><option value="wheel">Machines</option><option value="people">People</option><option value="plan">Plan a plant</option><option value="contact">Contact</option></select>
+<select id="pick" aria-label="Machine" hidden></select>
+<select id="lang" aria-label="Tour language" hidden><option value="en">English</option><option value="zh">中文</option><option value="fr">Français</option><option value="pt">Português</option></select>
+<button id="snd" aria-pressed="false" aria-label="Background music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Play music</span></button></header>
+<main id="home" tabindex="-1">
+<section id="stage" aria-label="Where Spartan has worked"><div id="pin" class="flat">
+ <div id="ball" aria-hidden="true"></div><div id="globe" aria-hidden="true"></div><div id="flare" aria-hidden="true"></div><div id="grab"></div><div id="pins"></div><button id="dn" aria-label="Scroll down"><span>Scroll down </span>↓</button>
+ <div id="hero"><h1><span>Built in Harare.</span><span>Working <i>across Africa.</i></span></h1><p>Gold plants, sheds and fuel tanks, made and installed by Spartan Gold Engineering.</p><button class="btn" data-to="projects">See the sites on the map</button></div>
+ <div id="reach"><h2>One workshop, five countries</h2><p>Teams in Zimbabwe, Zambia and Tanzania. Over 100 elution boilers supplied, to Mozambique, Zambia and as far as Mali.</p><button class="btn" data-x="1">Turn the globe yourself</button></div>
+ <button id="mv" data-x="1">Move the map</button>
+ <div id="xp" hidden><button class="btn" id="xd">Done</button><p id="xh">Slide to turn. Pinch to zoom.</p><div class="zm"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div id="xb"><div id="xi" aria-live="polite"></div><div id="xc" role="group" aria-label="Go to a country"></div></div></div>
+ <div id="dock"><article id="card" aria-live="polite"></article><div id="tanks" role="group" aria-label="Choose a project"></div></div>
+</div></section>
+
+<section id="do" class="pad"><h2>What we build</h2><div class="three" id="sect"></div></section>
+
+<section id="wheel" class="pad"><div class="wx"><div class="wt"><h2>Turn the machine wheel</h2><p class="lead">Every machine has a slot, in the order the gold meets it. Spin it, or tap a number.</p><div id="grp" role="group" aria-label="Jump to a stage"></div></div>
+ <div id="dial"><svg id="wh" viewBox="-204 -204 408 408" role="group" aria-label="Machine wheel"></svg><button id="hub" aria-label="Explore this machine"><img id="him" alt=""></button></div>
+ <div id="wi" aria-live="polite"></div></div></section>
+
+<section id="people" class="pad"><h2>The people behind the plants</h2><div class="team" id="team"></div>
+ <div class="crew"><div id="hats" aria-hidden="true"></div><ul id="hk"></ul></div></section>
+
+<section id="words"><figure><blockquote>We can confirm that we have purchased equipment from Spartan Gold, which has proven to be <i>safe, reliable and cost effective.</i></blockquote><figcaption><b>Simon Winskill</b>Director, Afroliga Gold Mine</figcaption></figure><div class="strip" id="crewph"></div></section>
+
+<section id="plan" class="pad"><h2>Plan a plant</h2><div class="two"><form id="bf">
+ <fieldset><legend>Tons of ore a day</legend><output id="bt"></output><input type="range" id="br" min="0" max="100" value="58" aria-label="Tons of ore a day"></fieldset>
+ <fieldset><legend>What will you feed it?</legend><div class="seg"><label><input type="radio" name="src" value="rock" checked><span>Hard rock</span></label><label><input type="radio" name="src" value="dump"><span>Old dump</span></label></div></fieldset>
+ <fieldset><legend>Where?</legend><div class="seg"><label><input type="radio" name="at" value="Zimbabwe" checked><span>Zimbabwe</span></label><label><input type="radio" name="at" value="Zambia"><span>Zambia</span></label><label><input type="radio" name="at" value="Tanzania"><span>Tanzania</span></label><label><input type="radio" name="at" value="Another country"><span>Elsewhere</span></label></div></fieldset>
+</form><div id="label" aria-live="polite"></div></div></section>
+
+<section id="drive" class="pad"><div class="dv"><div><h2>What drives us</h2><dl><dt>Mission</dt><dd>To design, develop and provide the most efficient mining extraction technologies.</dd><dt>Vision</dt><dd>To perfect our craft and expand across Africa and beyond.</dd><dt>Value</dt><dd>Quality fabrication standards. Training on all machinery. Continuous reliable customer support.</dd></dl></div><figure><img src="ph/award.jpg" alt="Award certificate: Spartan Gold ZW, Best in Mineral Processing" loading="lazy" width="700" height="960"><figcaption>Best in Mineral Processing, National Business Awards 2026</figcaption></figure></div></section>
+
+<footer id="contact"><div class="glow" aria-hidden="true"></div><div class="pad"><h2>Get processing <i>today.</i></h2><div class="ct"><div><b>Workshop</b>1393 Ambleside Road, Aspindale, Harare<br>Please call before you travel</div><div><b>Zimbabwe</b><a href="tel:+263774389788">+263 774 389 788</a></div><div><b>Zambia</b><a href="tel:+260774097179">+260 774 097 179</a></div><div><b>Tanzania</b><a href="tel:+255760017648">+255 760 017 648</a></div><div><b>Email</b><a href="mailto:spartangoldzw@gmail.com">spartangoldzw@gmail.com</a></div><div><b>Website</b><a href="https://www.spartangold.africa" target="_blank" rel="noopener">www.spartangold.africa</a></div></div><p class="fine">Pins mark the town or mine, not the exact gate. The 3D models show how each machine works and are not drawings of a specific unit. Project details come from the 2026 company profile.</p></div><svg viewBox="0 0 1000 150" role="img" aria-label="Spartan Gold"><text x="12" y="140" textLength="972" lengthAdjust="spacingAndGlyphs">Spartan Gold</text></svg></footer>
+</main>
+<div id="frame" hidden></div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-label="Project details"></div>
+<div id="fly" hidden><div id="ff"></div><div class="bar"><b><span id="fn"></span><small id="fs"></small></b><button id="fp">Back</button><button id="fx">Next</button><button id="fo">Explore this one</button><button id="fc">Close</button></div></div>
+<audio id="bgm" src="shared/bgm.mp3" loop preload="none"></audio>
+<button id="cb" aria-label="Open chat" aria-expanded="false"><img src="shared/logo.svg" alt=""></button>
+<section id="chat" hidden aria-label="Chat"><header><img src="shared/logo.svg" alt=""><div>Spartan Gold<small>Automatic helper</small></div><button id="cx" aria-label="Close chat">×</button></header><div id="log" aria-live="polite"></div><form id="ask"><input id="q" autocomplete="off" maxlength="200" aria-label="Your question" placeholder="Type a question"><button>Send</button></form></section>
+<script src="hub.js"></script><script type="module">import('./globe.js').catch(e => console.warn('globe', e));</script>
+</body></html>
