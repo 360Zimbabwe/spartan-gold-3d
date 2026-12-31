@@ -48,25 +48,27 @@ const flyP = i => fly(P[i].fly, 0, P[i]);
 
 // ---------- globe, then map ----------
 let W = 0, H = 0, wide = true;
-function size() { if (!home.clientHeight) return; W = pin.clientWidth; H = home.clientHeight; wide = W > 820; stage.style.height = H * 2.5 + 'px'; draw(); }
+function size() { if (!home.clientHeight) return; W = pin.clientWidth; H = home.clientHeight; wide = W > 820; stage.style.height = H * 2.9 + 'px'; draw(); }
 function draw() {
   if (!H || home.hidden) return;
-  const u = cl((home.scrollTop - stage.offsetTop) / (1.5 * H)), a = seg(u, .02, .36), b = seg(u, .55, .92), T15 = .26795;
+  const u = cl((home.scrollTop - stage.offsetTop) / (1.5 * H)), a = seg(u, 0, .38), b = seg(u, .34, .92), T15 = .26795;
   const D = rpx => 1 / Math.sin(Math.atan(rpx * 2 * T15 / H));
   // opening: planet rising from the bottom edge
-  const heroB = $('hero').offsetTop + $('hero').offsetHeight, r0 = wide ? Math.min(W * .5, H * 1.1) : Math.max(W * .72, H * .4), top0 = wide ? H * .5 : Math.max(heroB + 24, H * .5), c0 = top0 + r0;
+  const heroB = $('hero').offsetTop + $('hero').offsetHeight, r0 = wide ? Math.min(H * .27, W * .17) : Math.max(96, Math.min(W * .42, (H - heroB - 40) * .5)), c0 = wide ? H * .56 : heroB + (H - heroB) * .5, top0 = c0 - r0;
   // Africa
-  const rb = $('reach').offsetTop + $('reach').offsetHeight, r1 = wide ? Math.min(H * .47, W * .3) : (H - rb) * .62, c1 = wide ? H * .52 : rb + r1 + 14;
+  const rb = $('reach').offsetTop + $('reach').offsetHeight, r1 = wide ? Math.min(H * .5, W * .3) : (H - rb) * .62, c1 = wide ? H * .52 : rb + r1 + 14;
   // Zimbabwe, in the space the card leaves free
   const dk = $('dock'), zw = wide ? W - dk.offsetWidth - parseFloat(getComputedStyle(dk).right) : W, zh = wide ? H : H - dk.offsetHeight, far = now === 0, span = far ? 10.6 : 7.9, k = Math.min(zw / 1.02, zh * .95), d2 = 1 + span * Math.PI / 180 * H / (2 * T15 * k);
-  const f = [lerp(-34, -1, a), lerp(24, wide ? 17 : 21, a), lerp(D(r0), D(r1), a), 0, lerp(c0 / H - .5, c1 / H - .5, a)], g = [far ? -17.4 : -18.95, far ? 29.7 : 29.45, d2, (zw / 2 - W / 2) / W, (zh / 2 - H / 2) / H + (wide ? 0 : .012)];
+  const f = [lerp(-14, -4, a), lerp(20, wide ? 17 : 21, a), lerp(D(r0), D(r1), a), 0, lerp(c0 / H - .5, c1 / H - .5, a)], g = [far ? -17.4 : -18.95, far ? 29.7 : 29.45, d2, (zw / 2 - W / 2) / W, (zh / 2 - H / 2) / H + (wide ? 0 : .012)];
   if (X.on) return handDraw();
-  GV.hand = false; GV.land = Math.max(0, 1 - b * 1.25); GV.lat = lerp(f[0], g[0], b) + X.offLat; GV.lon = lerp(f[1], g[1], b) + X.off; GV.D = 1 + Math.exp(lerp(Math.log(f[2] - 1), Math.log(g[2] - 1), b)); GV.ox = lerp(wide ? a * .2 : 0, g[3], b); GV.oy = lerp(f[4], g[4], b); GV.z = b; GV.draw = Math.max(entered ? .62 : 0, a); GV.calm = calm.matches; GV.dirty = 1;
+  GV.hand = false; GV.land = Math.max(0, 1 - b * 1.25); GV.lat = lerp(f[0], g[0], b) + X.offLat; GV.lon = lerp(f[1], g[1], b) + X.off; GV.D = 1 + Math.exp(lerp(Math.log(f[2] - 1), Math.log(g[2] - 1), b)); GV.ox = lerp(wide ? lerp(.25, .2, a) : 0, g[3], b); GV.oy = lerp(f[4], g[4], b); GV.z = b; GV.draw = Math.max(entered ? .62 : 0, a); GV.calm = calm.matches; GV.dirty = 1;
   const fade = (e, o, y) => { e.style.opacity = o; e.style.visibility = o > .02 ? 'visible' : 'hidden'; e.style.transform = `translateY(${y}px)`; };
-  const h = 1 - seg(u, .03, .2); fade($('hero'), h, (h - 1) * 40); const rr = seg(u, .24, .36) * (1 - seg(u, .54, .64)); fade($('reach'), rr, (1 - rr) * 24); const dd = seg(u, .74, .92); fade(dk, dd, (1 - dd) * 60);
-  $('flare').style.opacity = 1 - a; $('flare').style.left = (W / 2 + r0 * .64) + 'px'; $('flare').style.top = (c0 - r0 * .77) + 'px'; $('ball').style.top = (wide ? c0 - r0 : top0) + 'px';
+  const h = 1 - seg(u, .03, .2); fade($('hero'), h, (h - 1) * 40); const rr = seg(u, .22, .33) * (1 - seg(u, .45, .56)); fade($('reach'), rr, (1 - rr) * 24); const dd = seg(u, .74, .92); fade(dk, dd, (1 - dd) * 60);
+  $('flare').style.opacity = 1 - a; $('flare').style.left = (W / 2 + (wide ? .25 * W : 0) + r0 * .64) + 'px'; $('flare').style.top = (c0 - r0 * .77) + 'px'; $('ball').style.top = (wide ? c0 - r0 : top0) + 'px';
   document.querySelectorAll('.ctry').forEach(e => e.classList.toggle('show', rr > .5)); document.querySelectorAll('.pin').forEach(e => e.classList.toggle('show', u > .86));
-  { const G = $('grab'), r = lerp(r0, r1, a) * .97, x = W / 2 + (wide ? a * .2 * W : 0), y = lerp(c0, c1, a); G.style.cssText = u > .54 ? 'display:none' : `width:${2 * r}px;height:${2 * r}px;left:${x - r}px;top:${y - r}px`; } $('dn').classList.toggle('no', u > .54); $('dn').classList.toggle('sm', u > .15);
+  // on the way down every touch on the globe scrolls (and so zooms); once the map has arrived the same touch moves the map
+  { const past = home.scrollTop - stage.offsetTop, on = u > .9 && past < 2 * H; pin.classList.toggle('free', on); $('grab').style.cssText = on ? `display:block;width:${zw}px;height:${zh}px` : ''; }
+  $('dn').classList.toggle('no', u > .54); $('dn').classList.toggle('sm', u > .15);
   $('mv').classList.toggle('show', dd > .9); $('mv').style.bottom = (wide ? 24 : dk.offsetHeight + 10) + 'px';
   $('cb').classList.toggle('up', !wide && u > .22 && home.scrollTop < stage.offsetHeight - H * .6);
   GV.live = $('fly').hidden && home.scrollTop < stage.offsetHeight;
@@ -83,7 +85,7 @@ const CT = {
 const X = {on: false, lat: 0, lon: 0, D: 3, off: 0, offLat: 0, v: 0, vl: 0, t: 0, was: '', busy: 0};
 const wrap = d => ((d + 180) % 360 + 360) % 360 - 180;
 function handDraw() {
-  const ph = $('xb').offsetHeight; $('zi').parentNode.style.bottom = (wide ? 24 : ph - 4) + 'px'; const z = cl(1 - (X.D - 1.35) / .75);
+  const ph = $('xb').offsetHeight; $('zi').parentNode.style.bottom = $('xn').style.bottom = (wide ? 24 : ph - 4) + 'px'; const z = cl(1 - (X.D - 1.35) / .75);
   X.D = cl(X.D, 1.09, 7);
   Object.assign(GV, {hand: true, lat: X.lat, lon: X.lon, D: X.D, ox: 0, oy: -(wide ? 0 : ph) / 2 / H, z: ease(z), land: lerp(1, .26, z), draw: 1, dirty: 1, live: $('fly').hidden});
   for (const e of [$('hero'), $('reach'), $('dock')]) { e.style.opacity = 0; e.style.visibility = 'hidden'; } $('flare').style.opacity = 0;
@@ -97,22 +99,22 @@ function flyTo(n) { X.busy = performance.now() + 3200; // glide across, pulling 
   const f = now => { if (id !== X.t || !X.on) return; const p = cl((now - t0) / ms), e = ease(p); X.lat = lerp(a.lat, c.lat, e); X.lon = a.lon + dl * e; X.D = 1 + Math.exp(lerp(Math.log(a.D - 1), Math.log(D - 1), e)) + Math.sin(p * Math.PI) * up; handDraw(); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
 }
 function hands(n) {
-  if (!X.on) { X.on = true; $('xh').style.opacity = 1; $('xh').textContent = matchMedia('(hover: hover)').matches ? 'Drag to turn. Scroll to zoom.' : 'Slide to turn. Pinch to zoom.'; X.lat = GV.lat; X.lon = GV.lon; X.D = GV.D; X.off = X.offLat = 0; home.style.overflow = 'hidden'; pin.classList.add('hand'); $('xp').hidden = false; $('grab').style.display = 'none'; $('dn').classList.add('no'); $('cb').hidden = true; $('mv').classList.remove('show'); }
+  if (!X.on) { X.on = true; $('xh').style.opacity = 1; $('xh').textContent = matchMedia('(hover: hover)').matches ? 'Drag to turn. Scroll to zoom.' : 'Slide to turn. Pinch to zoom.'; X.lat = GV.lat; X.lon = GV.lon; X.D = GV.D; X.off = X.offLat = 0; home.style.overflow = 'hidden'; pin.classList.add('hand'); $('xp').hidden = false; $('grab').style.cssText = ''; $('dn').classList.add('no'); $('cb').hidden = true; $('mv').classList.remove('show'); }
   if (n) flyTo(n); else { say2(GV.D < 1.62 ? 'Zimbabwe' : 'All Africa'); handDraw(); }
 }
 function handsOff() { if (!X.on) return; X.on = false; X.t++; X.v = X.vl = 0; X.lon = wrap(X.lon); X.lat = wrap(X.lat); home.style.overflow = ''; pin.classList.remove('hand'); $('xp').hidden = true; $('cb').hidden = false; GV.soft = performance.now() + 900; draw(); }
 $('xc').innerHTML = Object.keys(CT).map(n => `<button data-c="${n}">${n}</button>`).join('');
-$('xd').onclick = handsOff; $('dn').onclick = () => home.scrollTo({top: H * (home.scrollTop < H * .4 ? .675 : 1.5), behavior: calm.matches ? 'auto' : 'smooth'});
+$('xd').onclick = handsOff; $('xn').onclick = () => { handsOff(); $('do').scrollIntoView({behavior: calm.matches ? 'auto' : 'smooth'}); }; $('dn').onclick = () => home.scrollTo({top: H * (home.scrollTop < H * .4 ? .72 : 1.6), behavior: calm.matches ? 'auto' : 'smooth'});
 const zoom = k => { X.t++; const D = cl(1 + (X.D - 1) * k, 1.09, 7), a = X.D, t0 = performance.now(), id = X.t, f = now => { if (id !== X.t) return; const p = cl((now - t0) / 260); X.D = lerp(a, D, ease(p)); handDraw(); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
 $('zi').onclick = () => zoom(.62); $('zo').onclick = () => zoom(1.6);
-{ const F = new Map(); let free = false, gap = 0, moved = false, mode = 0, sx = 0, sy = 0, lt = 0, run = 0;
+{ const F = new Map(); let free = false, take = false, gap = 0, moved = false, mode = 0, sx = 0, sy = 0, lt = 0, run = 0;
   const near = () => { if (X.D > 1.95) return 'All Africa'; let b = '', m = 1e9; for (const n in CT) if (CT[n].span) { const c = CT[n], d = Math.hypot(wrap(c.lon - X.lon) * .95, wrap(c.lat - X.lat)) / c.span; if (d < m) { m = d; b = n; } } return m < .8 ? b : ''; };
   const settle = () => { if (performance.now() < X.busy) return; const n = near(); if (n && n !== X.was) say2(n); };
   const glide = () => { run = 0; if (F.size) return; X.v *= .92; X.vl *= .92; if (X.on) { X.lon += X.v; X.lat += X.vl; handDraw(); } else { X.off += X.v; X.offLat += X.vl; draw(); } if (Math.abs(X.v) + Math.abs(X.vl) > .01) run = requestAnimationFrame(glide); else if (X.on) settle(); };
-  pin.addEventListener('pointerdown', e => { if (e.target.closest('#dock,#xb,.zm,#xd,#mv,#hero .btn,#reach .btn')) return; F.set(e.pointerId, [e.clientX, e.clientY]); X.t++; X.busy = 0; X.v = X.vl = 0; if (F.size === 1) { moved = false; mode = X.on ? 1 : 0; free = !!e.target.closest('#grab,.ctry'); sx = e.clientX; sy = e.clientY; lt = performance.now(); } if (F.size === 2) { const [a, b] = [...F.values()]; gap = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = true; if (!X.on) hands(); mode = 1; } });
+  pin.addEventListener('pointerdown', e => { if (e.target.closest('#dock,#xb,.zm,#xd,#mv,#hero .btn,#reach .btn')) return; F.set(e.pointerId, [e.clientX, e.clientY]); X.t++; X.busy = 0; X.v = X.vl = 0; if (F.size === 1) { moved = false; mode = X.on ? 1 : 0; free = e.pointerType === 'mouse'; take = !X.on && pin.classList.contains('free') && !!e.target.closest('#grab,.pin'); sx = e.clientX; sy = e.clientY; lt = performance.now(); } if (F.size === 2) { const [a, b] = [...F.values()]; gap = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = true; if (!X.on) hands(); mode = 1; } });
   addEventListener('pointermove', e => {
     const o = F.get(e.pointerId); if (!o) return; let dx = e.clientX - o[0], dy = e.clientY - o[1];
-    if (!moved) { const ax = Math.abs(e.clientX - sx), ay = Math.abs(e.clientY - sy); if (Math.max(ax, ay) < 7) return; moved = true; if (X.on) $('xh').style.opacity = 0; if (!mode && !free && ay > ax && e.pointerType !== 'mouse') { F.delete(e.pointerId); return; } }
+    if (!moved) { const ax = Math.abs(e.clientX - sx), ay = Math.abs(e.clientY - sy); if (Math.max(ax, ay) < 7) return; moved = true; if (X.on) $('xh').style.opacity = 0; if (take) { take = false; hands(); mode = 1; } else if (!X.on && !free) { F.delete(e.pointerId); return; } }
     F.set(e.pointerId, [e.clientX, e.clientY]); const k = perPx() / F.size, dt = Math.max(8, performance.now() - lt); lt = performance.now();
     if (F.size === 2) { const [a, b] = [...F.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap > 10 && g > 10) X.D = 1 + (X.D - 1) * gap / g; gap = g; }
     const cs = Math.cos((X.on ? X.lat : GV.lat) * Math.PI / 180), sl = dx * k / ((cs < 0 ? -1 : 1) * Math.max(.35, Math.abs(cs)));
@@ -188,7 +190,7 @@ function show(id, push) {
   $('pick').hidden = id === 'home'; $('menu').hidden = id !== 'home'; if (id !== 'home') $('pick').value = id;
   if (push && location.hash.slice(1) !== id) location.hash = id;
 }
-function to(id) { handsOff(); show('home', true); requestAnimationFrame(() => { const o = {behavior: calm.matches ? 'auto' : 'smooth'}; if (id === 'projects') home.scrollTo({top: stage.offsetHeight - H, ...o}); else $(id).scrollIntoView(o); }); }
+function to(id) { handsOff(); show('home', true); requestAnimationFrame(() => { const o = {behavior: calm.matches ? 'auto' : 'smooth'}; if (id === 'projects') home.scrollTo({top: H * 1.6, ...o}); else $(id).scrollIntoView(o); }); }
 $('menu').onchange = e => { const v = e.target.value; e.target.value = ''; if (v) to(v); };
 addEventListener('hashchange', () => show(location.hash.slice(1) || 'home'));
 $('pick').onchange = e => show(e.target.value, true);
