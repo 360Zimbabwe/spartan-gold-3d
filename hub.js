@@ -341,13 +341,15 @@ addEventListener('message', e => {
 const au = $('bgm'); au.volume = .3;
 vo.addEventListener('play', () => { au.volume = .08; }); // music drops under the voice
 for (const e of ['pause', 'ended']) vo.addEventListener(e, () => { au.volume = .3; });
-let want = true; try { want = localStorage.getItem('sgMusic') !== 'off'; } catch (e) {}
+let want = true; // always on when the page opens; the button turns it off for this visit
 const ui = () => { const on = !au.paused; $('snd').setAttribute('aria-pressed', on); $('snd').setAttribute('aria-label', on ? 'Music is on. Turn it off' : 'Music is off. Turn it on'); $('snd').lastElementChild.textContent = on ? 'Music on' : 'Play music'; };
-const tune = on => { want = on; try { localStorage.setItem('sgMusic', on ? 'on' : 'off'); } catch (e) {} if (on) au.play().catch(() => {}); else au.pause(); };
+const tune = on => { want = on; if (on) au.play().catch(() => {}); else au.pause(); };
 $('snd').onclick = () => tune(au.paused);
 au.onplay = au.onpause = ui; ui();
 // on from the start; a browser that blocks sound before a touch gets it with the first tap anywhere
 const wakeUp = e => { if (!want || !au.paused || document.hidden) return; if (e && e.target.closest && e.target.closest('#snd')) return; au.play().catch(() => {}); };
+{ // the opening screen: one tap lets the sound start. Skipped where the browser plays sound by itself
+  const g = $('gate'), shut = () => { if (!g.isConnected || g.classList.contains('bye')) return; g.classList.add('bye'); setTimeout(() => g.remove(), 750); }; if (location.hash) g.remove(); else { au.addEventListener('playing', shut, {once: true}); g.onclick = () => { wakeUp(); shut(); }; } }
 wakeUp(); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wakeUp, {capture: true, passive: true});
 document.addEventListener('visibilitychange', () => { if (document.hidden) au.pause(); else wakeUp(); }); // silent while the page is in the background
 
