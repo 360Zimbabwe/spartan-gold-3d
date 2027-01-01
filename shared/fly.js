@@ -1,6 +1,6 @@
 // Fly-through mode (?fly=1): full-screen view, guided camera, narration captions. Used by the hub.
 (function(){var q=new URLSearchParams(location.search);if(!q.get('fly'))return;
-var cut=q.get('cut'),mute=q.get('mute');document.documentElement.classList.add('fly');
+var cut=q.get('cut'),mute=q.get('mute');document.documentElement.classList.add('fly');if(q.get('book')){document.documentElement.classList.add('book')}
 var sp=document.getElementById('intro');if(sp)sp.remove();
 var l=document.getElementById('load');if(l){l.style.visibility='visible';l.textContent='Loading…'}
 function say(m){try{parent.postMessage({sg:m},'*')}catch(e){}}

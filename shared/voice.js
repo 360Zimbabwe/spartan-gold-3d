@@ -6,23 +6,25 @@ var lang='en';try{lang=localStorage.getItem('sgLang')||'en'}catch(e){}
 if(lang!=='en'&&!document.documentElement.hasAttribute('data-en'))return; // other languages keep the device voice
 var id=(location.pathname.match(/([a-z]+)\/(?:index\.html)?$/)||[])[1],D=DUR[id];if(!D)return;
 if(!window.SpeechSynthesisUtterance)window.SpeechSynthesisUtterance=function(t){this.text=t};
-var dev=window.speechSynthesis||null,el=null,cur=-1,tok=0;
+var dev=window.speechSynthesis||null,el=null,cur=-1,tok=0,did=-1;
 try{el=parent!==window&&parent.sgVoice||null}catch(e){}
 if(!el)el=new Audio();
 function url(j){return new URL('../vo/'+id+'-'+j+'.mp3',document.baseURI).href}
 window.SG_VO={
  getVoices:function(){return[{name:'Recorded voice',lang:'en-US'}]},
  addEventListener:function(){},
- cancel:function(){tok++;cur=-1;try{el.pause()}catch(e){}if(dev)dev.cancel()},
+ cancel:function(){tok++;cur=-1;did=-1;try{el.pause()}catch(e){}if(dev)dev.cancel()},
  speak:function(u){
   var c=window.__cip,j=c?c.nar.indexOf(u.text):-1;if(j<0)return;
   var my=++tok,sp=document.getElementById('spd');cur=j;
   function fail(){if(my!==tok)return;cur=-1;if(dev)try{dev.speak(u)}catch(e){}}
-  el.onended=function(){if(my===tok)cur=-1};el.onerror=fail;
+  el.onended=function(){if(my===tok){cur=-1;did=j}};el.onerror=fail;
   el.src=url(j);el.playbackRate=el.defaultPlaybackRate=sp&&+sp.value>1?1.25:1;
   var p=el.play();if(p&&p.catch)p.catch(function(e){if(e&&e.name!=='AbortError')fail()});
   if(j+1<D.length)fetch(url(j+1)).catch(function(){});
  }};
+// How far through line j the voice is (0 to 1), or null when it is not reading that line.
+window.SG_POS=function(j){return cur===j?(el.currentTime||0)/D[j]:did===j?1:null};
 // Ease the picture down so a long line finishes before the next stage begins.
 window.SG_RATE=function(t,end,speed){if(cur<0)return 1;
  var left=D[cur]-(el.ended?D[cur]:el.currentTime||0);left=left/(el.playbackRate||1)+.35;

@@ -1,6 +1,8 @@
+if(!/[?&]fly=1/.test(location.search)){const g=document.createElement('script');g.src='../shared/gleam.js';document.head.append(g)}
 (async()=>{var step='start',I=null,lang='en',dict=null;try{
 step='webgl';var gl=document.createElement('canvas').getContext('webgl2');if(!gl)throw new Error('WebGL is not available in this browser (graphics acceleration off or blocked)');
 step='language';try{I=await import('./i18n.js');lang=document.documentElement.hasAttribute('data-en')?'en':I.getLang();if(lang!=='en')dict=await I.loadDict(lang)}catch(e){console.warn('language',e);dict=null;lang='en'}
+try{await import('./glow.js'+new URL(import.meta.url).search)}catch(e){console.warn('glow',e)}
 if(!dict){step='starting scene';await import(new URL('app.js',document.baseURI).href);return}
 step='engine';const V=new URL(import.meta.url).search;const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.text()};
 let [eng,app]=await Promise.all([get('../shared/engine.js'+V),get('app.js'+V)]);

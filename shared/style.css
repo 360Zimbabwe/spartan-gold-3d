@@ -113,11 +113,14 @@ canvas#sp{display:block;width:100%;height:96px;margin-top:8px;background:var(--p
 .contact{margin:14px 0 6px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--dim);font-size:13px;line-height:1.7}.contact b{color:var(--hi);font-size:14px}.contact a{color:#a9cbfa;text-decoration:none}.contact a:hover{text-decoration:underline}
 
 #tl h1 em{font-style:normal;color:var(--hi)}
-html.fly,html.fly body{height:100%;overflow:hidden}
+html.fly,html.fly body{height:100%;overflow:hidden;background:#0F1D2A}
 .fly .wrap{max-width:none;padding:0}
 .fly #view{position:fixed;inset:0;width:100%;height:100%;max-height:none;min-height:0;aspect-ratio:auto;border:0;border-radius:0}
 .fly #tl,.fly #tr,.fly #hint,.fly .chips,.fly .cap,.fly .ctl,.fly .hud,.fly #sp,.fly .note,.fly .contact{display:none!important}
-.fly #sub{display:block!important;bottom:84px;font-size:17px}
+.fly .lab,.hot .lab{display:none!important}#sub mark{background:none;color:#ffce4a;font-weight:700}.lab.now{background:#f2b632!important;color:#132331!important;border-color:#132331!important;font-weight:700;opacity:1!important;z-index:5;box-shadow:0 0 0 2px #132331,0 0 18px 5px rgba(255,196,50,.85)!important}
+.fly #sub{display:none!important}
+.fly{--bar:84px;--say:74px}.fly.book{--bar:0px}.fly #view{bottom:calc(var(--bar) + var(--say));height:auto}#say{display:none}.fly #say{position:fixed;left:0;right:0;bottom:var(--bar);height:var(--say);display:grid;place-items:center;text-align:center;padding:0 18px;color:#fff;background:#0F1D2A;border-top:3px solid #F2B632;font-size:18px;line-height:1.3;text-wrap:balance}#say b{font-weight:400;max-width:900px}#say mark{background:none;color:#ffce4a;font-weight:700}
+#wrapr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:3}#wrapr path{fill:none;stroke-linecap:round}#wrapr .k{stroke:#0F1D2A;stroke-width:7;opacity:.55}#wrapr .g{stroke:#FFC93C;stroke-width:3.5}#wrapr text{font:700 18px Inter,system-ui,sans-serif;letter-spacing:.3px;fill:#fff;stroke:#0F1D2A;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
 
 .wrap{padding-bottom:84px}.ctl{padding-right:70px}.fly .wrap{padding:0}
-@media(max-width:820px){.fly #sub{bottom:112px;font-size:15px;width:94%}}
+@media(max-width:820px){.fly{--bar:112px;--say:82px}.fly #say{font-size:16px;padding:0 12px}#wrapr text{font-size:16px}.fly #say .long{font-size:14.5px;line-height:1.22}}

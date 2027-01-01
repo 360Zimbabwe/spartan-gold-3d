@@ -30,13 +30,26 @@ const P = [
  {big: '10 kg', unit: 'furnace', at: 'Queens', type: 'Electric tilt furnace', where: 'Queens Mine, Bulawayo', done: 'December 2021', st: '', sup: '10 kg electric furnace with tilt function', fly: ['tilt'], ll: [[-19.75, 28.75, 'Queens Mine', -9, -10, 1]]}];
 const tons = p => `<div class="big">${p.big}<small>${p.unit || 'tons a day'}</small></div>`;
 $('pins').innerHTML = P.map((p, i) => p.ll.map(l => `<button class="pin${l[5] ? ' l' : ''}" data-i="${i}" data-la="${l[0]}" data-lo="${l[1]}" style="--x:${l[3]}px;--y:${l[4]}px" aria-label="${l[2]}, ${p.type}"><span>${l[2]}</span></button>`).join('')).join('') + '<div class="pin hq" data-la="-17.83" data-lo="31.05" style="--x:9px;--y:-9px"><span>Harare</span></div>' + [['Zimbabwe', -19, 29.8, 1], ['Zambia', -13.4, 27.6, 1], ['Tanzania', -6.3, 34.9], ['Mozambique', -17.3, 37], ['Mali', 15, -4]].map(c => `<button class="ctry${c[3] ? ' l' : ''}" data-c="${c[0]}" data-la="${c[1]}" data-lo="${c[2]}"><span>${c[0]}</span></button>`).join('');
-$('tanks').innerHTML = P.map((p, i) => `<button class="tk" data-i="${i}" aria-pressed="false" aria-label="${p.big} ${p.unit || 'tons a day'}, ${p.at}"><img ${i < 8 ? `src="tank/p${i + 1}.webp"` : `class="t" src="ph/p${i + 1}.jpg"`} alt="">${p.at}</button>`).join('');
+$('tanks').innerHTML = [0, 1, 2].map(c => P.map((p, i) => `<button class="tk" data-i="${i}"${c ? ' tabindex="-1" aria-hidden="true"' : ''} aria-pressed="false" aria-label="${p.big} ${p.unit || 'tons a day'}, ${p.at}"><img ${i < 8 ? `src="tank/p${i + 1}.webp"` : `class="t" src="ph/p${i + 1}.jpg"`} alt="">${p.at}</button>`).join('')).join(''); // three copies, so the row can go round without an end
 let now = -1;
+// the row of projects drifts to the left by itself and waits a little after a touch
+const belt = (() => {
+  const b = $('tanks'), K = b.children, n = P.length; let x = 0, goal = null, rest = 0, t0 = 0, mine = 0, down = false; const lap = () => K[n].offsetLeft - K[0].offsetLeft, stay = ms => { rest = Math.max(rest, performance.now() + ms); };
+  const set = v => { b.scrollLeft = v; mine = b.scrollLeft; };
+  const step = t => { requestAnimationFrame(step); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; const L = lap(); if (!L || home.hidden || +getComputedStyle($('dock')).opacity < .1) return;
+    if (Math.abs(b.scrollLeft - mine) > 1.5) { x = mine = b.scrollLeft; goal = null; stay(3500); } // moved by a finger
+    if (down) return;
+    if (goal !== null) { x += (goal - x) * (calm.matches ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(goal - x) < .5) { x = goal; goal = null; } } else if (!calm.matches && t > rest && $('fly').hidden && $('dlg').hidden) x += 26 * dt; else if (x >= 1 && x < L * 2) return;
+    if (x < 1) { x += L; if (goal !== null) goal += L; } else if (x >= L * 2) { x -= L; if (goal !== null) goal -= L; } set(x); };
+  requestAnimationFrame(step); b.addEventListener('pointerdown', () => { down = true; goal = null; }); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if (down) { down = false; stay(3500); } });
+  return {to(i) { const L = lap(); if (!L) return; let g = K[i].offsetLeft - K[0].offsetLeft + K[i].offsetWidth / 2 - b.clientWidth / 2; while (g - x > L / 2) g -= L; while (g - x < -L / 2) g += L; if (g < 1) { g += L; x += L; set(x); } goal = g; stay(4500); }};
+})();
+$('tl').onclick = () => pick((now - 1 + P.length) % P.length); $('tr').onclick = () => pick((now + 1) % P.length);
 function pick(i) {
   now = i; const p = P[i];
   $('card').innerHTML = `<button class="p" data-d="${i}" aria-label="Open the photo and details"><img src="ph/p${i + 1}.jpg" alt="${p.type}, ${p.where}"></button><div class="b">${tons(p)}<p><b>${p.type}, ${p.where}</b></p><p class="st">${[p.done, p.st].filter(Boolean).join('. ')}</p><div class="rw"><button class="btn" data-p="${i}">Fly through</button><button class="btn b" data-d="${i}">Details</button></div></div>`;
   document.querySelectorAll('.pin[data-i]').forEach(e => e.classList.toggle('sel', +e.dataset.i === i || i === 7 && ['Mazoe', 'Kwekwe'].includes(e.textContent)));
-  document.querySelectorAll('.tk').forEach((e, j) => { e.setAttribute('aria-pressed', j === i); if (j === i) { const b = $('tanks'); b.scrollTo({left: e.offsetLeft - b.offsetLeft - b.clientWidth / 2 + e.clientWidth / 2, behavior: calm.matches ? 'auto' : 'smooth'}); } });
+  document.querySelectorAll('.tk').forEach(e => e.setAttribute('aria-pressed', +e.dataset.i === i)); belt.to(i);
   draw();
 }
 function details(i) {
@@ -45,6 +58,19 @@ function details(i) {
 }
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg') || e.target.closest('.x')) $('dlg').hidden = true; });
 const flyP = i => fly(P[i].fly, 0, P[i]);
+
+// map names move aside so that none of them touch, whatever the text size
+{ let last = '', done = ''; const hit = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t)), box = (e, m = 0) => { const q = e.getBoundingClientRect(); return {l: q.left - m, r: q.right + m, t: q.top - m, b: q.bottom + m}; };
+  setInterval(() => { if (home.hidden || document.hidden || home.scrollTop > stage.offsetHeight) return; const L = [...document.querySelectorAll('.pin.show:not(.off)')]; if (L.length < 3) return;
+    const key = L.map(e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + ',' + Math.round(q.top) + e.classList.contains('sel') + e.firstElementChild.offsetWidth; }).join(); if (key !== last) { last = key; return; } if (key === done) return; done = key;
+    const S = L.map(e => { const s = e.querySelector('span'); s.style.transition = 'none'; s.style.fontSize = '15.5px'; const f = parseFloat(getComputedStyle(s).fontSize); if (f > 15.6) s.style.fontSize = 15.5 * 15.5 / f + 'px'; /* large phone text would not fit on the map */ if (e.dataset.x0 === undefined) { e.dataset.x0 = parseFloat(e.style.getPropertyValue('--x')) || 0; e.dataset.y0 = parseFloat(e.style.getPropertyValue('--y')) || 0; } e.style.setProperty('--x', e.dataset.x0 + 'px'); e.style.setProperty('--y', e.dataset.y0 + 'px'); return {e, s}; });
+    const D = S.map(o => { const q = o.e.getBoundingClientRect(), b = box(o.s); return {...o, x: q.left, y: q.top, l0: b.l, t0: b.t, w: b.r - b.l, h: b.b - b.t}; }), fixed = [$('mv'), $('cb'), $('dock'), $('top'), $('xb')].filter(e => e && e.checkVisibility({opacityProperty: true, visibilityProperty: true})).map(e => box(e, 3)), W = innerWidth;
+    D.sort((a, b) => b.e.classList.contains('hq') - a.e.classList.contains('hq') || b.e.classList.contains('sel') - a.e.classList.contains('sel') || a.y - b.y); 
+    for (let pass = 0; pass < 6; pass++) for (const o of D) { const set = D.filter(q => q !== o && q.at).map(q => q.at); const {x, y, w, h} = o, g = 10, C = [[o.l0, o.t0], [x + g, y - h / 2], [x - g - w, y - h / 2], [x + 7, y - h - 5], [x - w - 7, y - h - 5], [x + 7, y + 5], [x - w - 7, y + 5], [x - w / 2, y - h - 10], [x - w / 2, y + 10], [x + g, y - h * .9], [x - g - w, y - h * .9], [x + g, y - h * .1], [x - g - w, y - h * .1]]; let best = null, low = 1e9;
+      C.forEach(([l, t], i) => { const b = {l: l - 1, r: l + w + 1, t: t + 1, b: t + h - 1}; let c = i * 1.5; for (const q of set) c += hit(b, q) * 3; for (const q of fixed) c += hit(b, q) * 2; for (const q of D) if (q !== o) c += hit(b, {l: q.x - 8, r: q.x + 8, t: q.y - 8, b: q.y + 8}) * 2; c += (Math.max(0, 4 - l) + Math.max(0, l + w + 4 - W)) * 40; const far = q => Math.hypot(Math.max(b.l - q.x, 0, q.x - b.r), Math.max(b.t - q.y, 0, q.y - b.b)), own = far(o); for (const q of D) if (q !== o && far(q) < own) c += 400; if (c < low) { low = c; best = [l, t, b]; } });
+      o.at = best[2]; o.to = best; }
+    for (const o of D) { o.e.style.setProperty('--x', +o.e.dataset.x0 + o.to[0] - o.l0 + 'px'); o.e.style.setProperty('--y', +o.e.dataset.y0 + o.to[1] - o.t0 + 'px'); }
+  }, 350); }
 
 // ---------- globe, then map ----------
 let W = 0, H = 0, wide = true;
@@ -139,52 +165,132 @@ if (!calm.matches) document.querySelectorAll('#hero h1 span').forEach((s, i) => 
 // ---------- what we build ----------
 $('sect').innerHTML = [['s1', 'Gold processing machinery', 'Crushing, milling, CIP and CIL plants, elution and smelting.'], ['s2', 'Sheds and warehouses', 'Steel frames, roofing and cladding.'], ['s3', 'Fuel tank storage', 'Above ground and underground.']].map(s => `<article><img src="ph/${s[0]}.jpg" alt="" loading="lazy"><div><h3>${s[1]}</h3><p>${s[2]}</p></div></article>`).join('');
 
-// ---------- machine wheel ----------
-const M = ALL.length, SL = 360 / M, stepOf = i => STEPS.findIndex(s => s[2].includes(ALL[i]));
-const pt = (r, a) => { a = (a - 90) * Math.PI / 180; return (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); };
-const arc = (r0, r1, a, b) => `M${pt(r1, a)}A${r1} ${r1} 0 0 1 ${pt(r1, b)}L${pt(r0, b)}A${r0} ${r0} 0 0 0 ${pt(r0, a)}Z`;
-$('wh').innerHTML = `<g class="rot">${ALL.map((m, i) => { const c = STEPS[stepOf(i)][1]; return `<g role="button" tabindex="0" data-m="${i}" aria-label="${m[1]}"><path class="sg" d="${arc(136, 196, i * SL - SL / 2, i * SL + SL / 2)}" fill="${c}"/><text transform="rotate(${i * SL}) translate(0,-159)" fill="${on(c)}">${i + 1}</text></g>`; }).join('')}</g><path d="M-15 -204H15L0 -181Z" fill="${INK}"/><circle r="133" fill="none" stroke="${INK}" stroke-width="3"/>`;
-const rot = $('wh').firstChild; let sel = 0, ang = 0, goal = 0, turning = 0, dragged = false;
-$('grp').innerHTML = STEPS.map((s, i) => `<button data-m="${ALL.indexOf(s[2][0])}" style="--c:${s[1]};--t:${on(s[1])}">${s[0]}</button>`).join('');
-function info() { const m = ALL[sel], g = stepOf(sel); $('him').src = `img/${m[0]}.jpg`; $('hub').dataset.go = m[0]; $('hub').setAttribute('aria-label', 'Explore the ' + m[1]); $('wi').innerHTML = `<h3>${m[1]}</h3><p>${m[2]}</p><div class="rw"><button class="sq" data-s="-1" aria-label="Previous machine">←</button><button class="btn" data-fly="${m[0]}">Fly through</button><button class="btn b" data-go="${m[0]}">Explore</button><button class="sq" data-s="1" aria-label="Next machine">→</button></div>`; [...$('grp').children].forEach((b, i) => b.setAttribute('aria-pressed', i === g)); }
-function turn() { ang += (goal - ang) * (calm.matches ? 1 : .16); if (Math.abs(goal - ang) < .05) { ang = goal; turning = 0; } rot.setAttribute('transform', `rotate(${ang})`); if (turning) requestAnimationFrame(turn); }
-function spinTo(i) { i = (i % M + M) % M; let d = (-i * SL - ang) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; goal = ang + d; if (i !== sel || !$('wi').firstChild) { sel = i; info(); } if (!turning) { turning = 1; requestAnimationFrame(turn); } }
-{ const dial = $('dial'); let hold = false, a0 = 0, s0 = 0, x0 = 0, y0 = 0; const A = e => { const b = dial.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 180 / Math.PI; };
-  dial.addEventListener('pointerdown', e => { if (e.target.closest('#hub')) return; hold = true; dragged = false; a0 = A(e); s0 = ang; x0 = e.clientX; y0 = e.clientY; });
-  addEventListener('pointermove', e => { if (!hold) return; if (!dragged && Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return; dragged = true; let d = A(e) - a0; if (d > 180) d -= 360; if (d < -180) d += 360; s0 += d; a0 = A(e); ang = goal = s0; rot.setAttribute('transform', `rotate(${ang})`); const i = ((Math.round(-ang / SL) % M) + M) % M; if (i !== sel) { sel = i; info(); } });
-  const up = () => { if (!hold) return; hold = false; if (dragged) { spinTo(sel); setTimeout(() => { dragged = false; }, 60); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  dial.addEventListener('keydown', e => { const g = e.target.closest('[data-m]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); spinTo(+g.dataset.m); } if (e.key === 'ArrowRight') spinTo(sel + 1); if (e.key === 'ArrowLeft') spinTo(sel - 1); }); }
-spinTo(0);
+// ---------- the machines, in 3D ----------
+const M = ALL.length, stepOf = i => STEPS.findIndex(s => s[2].includes(ALL[i]));
+const SKIN = [['#2A63C8', '#FFFFFF', '#F2B632', '#FFFFFF'], ['#107A90', '#FFFFFF', '#FFFFFF', '#F2B632'], ['#33475B', '#FFFFFF', '#5CC4D8', '#FFFFFF'], ['#F2B632', '#132331', '#132331', '#FFFFFF'], ['#FFFFFF', '#132331', '#2A63C8', '#F2B632']]; // board, words, outer border, inner border
+const EYE = {ball: 46, boiler: 40, cip: 62, crush: 32, elution: 62, fuel: 45, hammer: 50, hydro: 42, jaw: 60, pachuka: 45, round: 58, shed: 50, shop: 30, smelt: 48, stamp: 45, tilt: 58, vat: 62};
+let sel = 0, need = [], dragged = false; // need: machines picked by the ore finder, in order
+const SHORT = {crush: 'Crushing circuit', hydro: 'Hydrosluice', pachuka: 'Pachuka CIP', vat: 'Vat leach', fuel: 'Fuel tanks', shed: 'Sheds', shop: 'Rolling and CNC', tilt: 'Tilt furnace', cip: 'CIP / CIL plant'};
+const shortN = m => SHORT[m[0]] || m[1];
+const PV = window.PARADE = {ids: ALL.map(m => m[0]), names: ALL.map(shortN), skin: ALL.map((m, i) => SKIN[stepOf(i)]), draw: null, hit: null, box: null, wake: () => wake()}; // drawn by parade.js
+const EVERY = ALL.map((m, i) => i); let LIST = EVERY, sv = 0, tv = 0, run = 0, seenShelf = false, held = false, t1 = 0, rest = 0, asked = false;
+const mod = (a, n) => (a % n + n) % n, stay = ms => { rest = Math.max(rest, performance.now() + ms); };
+let vel = 0, grow = 0, away = false, there = false, still = false, beat = 0; // vel: speed of the ring; grow: 0 to 1, how far the machine in the centre has grown; away: it is shrinking, ready to leave
+const wake = () => { if (!run && seenShelf) { t1 = performance.now(); run = requestAnimationFrame(parade); } };
+function parade(now) { // slide to the centre, grow there, hold, shrink, move off to the left while the next one comes in
+  run = requestAnimationFrame(parade); beat = now; const dt = Math.min(.1, Math.max(0, now - t1) / 1000); t1 = now; if (!seenShelf || home.hidden || document.hidden) { cancelAnimationFrame(run); run = 0; return; } const open = !$('book').hidden || !$('fly').hidden;
+  if (open) stay(1500); else if (!held && !still && there && !away && now > rest) { const b = $('shelf').getBoundingClientRect(); if (b.bottom > 120 && b.top < innerHeight - 120) away = true; }
+  if (away && (held || Math.round(tv) !== Math.round(sv))) away = false; if (away && grow < .05) { away = false; tv = Math.round(tv) + 1; }
+  if (held) { sv += (tv - sv) * (1 - Math.exp(-dt * 20)); vel = 0; } else for (let k = 0; k < 4; k++) { vel += ((tv - sv) * 15 - vel * 7.75) * dt / 4; sv += vel * dt / 4; } // eases in and out
+  if (!held && Math.abs(tv - sv) < .001 && Math.abs(vel) < .004) { sv = tv; vel = 0; }
+  const on = !held && Math.abs(tv - sv) < .03; if (on && !there) rest = Math.max(rest, now + 4000); there = on; const to = there && !away ? 1 : 0; grow += (to - grow) * (1 - Math.exp(-dt * (to ? 3.6 : 5.5)));
+  const i = LIST[mod(Math.round(sv), LIST.length)]; if (i !== sel || !$('wi').firstChild) { sel = i; info(); }
+  if (PV.draw && !open) try { PV.draw(sv, dt, LIST, need, false, grow); } catch (x) { console.warn('ring', x); }
+}
+setInterval(() => { if (run && performance.now() - beat > 1500 && !document.hidden) { cancelAnimationFrame(run); run = 0; } const b = $('shelf').getBoundingClientRect(); seenShelf = !home.hidden && b.bottom > -300 && b.top < innerHeight + 300; wake(); }, 1000); // if anything ever stops the ring, it starts again within a second
+document.addEventListener('visibilitychange', () => wake());
+$('hold').onclick = () => { still = !still; $('hold').textContent = still ? '▶ Play' : '❚❚ Pause'; if (!still) rest = 0; wake(); };
+$('neg').onclick = () => { const d = $('wheel').classList.toggle('dark'); $('neg').textContent = d ? 'See it in white' : 'See it in black'; if (PV.theme) PV.theme(); };
+const spinTo = i => { let p = LIST.indexOf(mod(i, M)); if (p < 0) { LIST = EVERY; p = mod(i, M); sv = tv = sel; vel = 0; } const n = LIST.length, base = Math.round(tv); let r = mod(p - base, n); if (r > n / 2) r -= n; tv = base + r; stay(6000); wake(); };
+const nextBook = d => { tv = Math.round(tv) + d; stay(6000); wake(); };
+function info() {
+  const m = ALL[sel], g = stepOf(sel), p = need.indexOf(m[0]);
+  $('wi').innerHTML = `<h3>${m[1]}</h3><p>${p < 0 ? '' : `<b class="yes">Step ${p + 1} of ${need.length} in your line-up.</b> `}${m[2]}</p><div class="rw"><button class="sq" data-s="-1" aria-label="Previous machine">←</button><button class="btn" data-open="${sel}">Watch it work</button><button class="sq" data-s="1" aria-label="Next machine">→</button></div>`;
+  $('line').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === g)); $('dot').style.left = (sel + .5) / M * 100 + '%';
+  if (!$('shelf').classList.contains('live')) $('flat').src = `img/${m[0]}.jpg`; // picture until the 3D is ready, or if the phone cannot draw 3D
+}
+$('line').innerHTML = STEPS.map(s => `<button data-m="${ALL.indexOf(s[2][0])}" style="--c:${s[1]};flex:${s[2].length}"><i></i>${s[0]}</button>`).join('') + '<span id="dot" aria-hidden="true"></span>';
+{ const sh = $('shelf'); let x0 = 0, y0 = 0, s0 = 0, lx = 0, lt = 0, vx = 0; const per = () => Math.min(260, sh.clientWidth * .5);
+  sh.addEventListener('pointerdown', e => { held = true; dragged = false; x0 = lx = e.clientX; y0 = e.clientY; s0 = tv; vx = 0; lt = performance.now(); });
+  addEventListener('pointermove', e => { if (!held) return; const dx = e.clientX - x0; if (!dragged) { if (Math.hypot(dx, e.clientY - y0) < 7) return; dragged = true; s0 = tv + dx / per(); } const n = performance.now(); vx = vx * .6 + (e.clientX - lx) / Math.max(8, n - lt) * .4; lx = e.clientX; lt = n; tv = s0 - dx / per(); wake(); });
+  const up = () => { if (!held) return; held = false; stay(dragged ? 5000 : 1500); if (dragged) { if (performance.now() - lt > 90) vx = 0; tv = Math.round(tv - cl(vx * 150 / per(), -2, 2)); setTimeout(() => { dragged = false; }, 60); } wake(); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  sh.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); stay(5000); tv += e.deltaX / 320; clearTimeout(sh.w); sh.w = setTimeout(() => { tv = Math.round(tv); wake(); }, 140); wake(); }, {passive: false});
+  sh.addEventListener('click', e => { if (dragged) return; if (!PV.hit) return openBook(sel); const h = PV.hit(e.clientX, e.clientY); if (!h) return; if (Math.abs(h.r) < .5) openBook(h.i); else spinTo(h.i); });
+  new IntersectionObserver(e => { seenShelf = e[e.length - 1].isIntersecting; if (!seenShelf) return; if (!asked) { asked = true; rest = performance.now() + 7000; import('./parade.js').catch(x => console.warn('machines', x)); } wake(); }, {root: home, rootMargin: '500px'}).observe(sh); }
+
+// ---------- a machine page: it grows out of the machine in front and the fly-through plays ----------
+let bookAt = -1; const bookBox = () => { const b = PV.box ? PV.box() : $('shelf').getBoundingClientRect(); return `inset(${b.top}px ${innerWidth - b.right}px ${innerHeight - b.bottom}px ${b.left}px round 18px)`; };
+function openBook(i) {
+  const m = ALL[i], g = stepOf(i), s = SKIN[g], B = $('book'), fresh = B.hidden, p = need.indexOf(m[0]); bookAt = i; if (i !== sel) spinTo(i); GV.live = false; B.hidden = false; B.scrollTop = 0; B.style.cssText = `--a:${s[0]};--b:${s[1]};--o:${s[2]};--n:${s[3]}`;
+  $('bp').src = `img/${m[0]}.jpg`; $('bv').classList.remove('live'); mkFrame($('bf2'), m[0] + '/index.html?fly=1&book=1', m[1] + ' fly-through');
+  const jobs = P.map((q, k) => [q, k]).filter(q => q[0].fly.includes(m[0])).slice(0, 3);
+  $('bt2').innerHTML = `<div class="k">${STEPS[g][0]}<span>Machine ${i + 1} of ${M}</span></div><h2>${m[1]}</h2><p>${p < 0 ? '' : `<b class="yes">Step ${p + 1} of ${need.length} in your line-up.</b> `}${m[2]}</p>${jobs.length ? `<div class="jb"><b>Related Spartan projects</b><ul>${jobs.map(q => `<li><img src="ph/p${q[1] + 1}.jpg" alt="">${q[0].where}<small>${q[0].big} ${q[0].unit || 'tons a day'}</small></li>`).join('')}</ul></div>` : ''}<div class="rw"><button class="btn" data-turn="1">Next machine</button><button class="btn b" data-full="${m[0]}">Full screen</button><button class="btn b" data-go="${m[0]}">Explore in 3D</button></div>`;
+  if (fresh) { $('bx').focus({preventScroll: true}); if (!calm.matches) { B.animate([{clipPath: bookBox()}, {clipPath: 'inset(0 0 0 0 round 0)'}], {duration: 760, easing: 'cubic-bezier(.7,0,.2,1)'}); } }
+  if (!calm.matches) $('bt2').animate([{transform: 'translateY(26px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 520, delay: fresh ? 420 : 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
+}
+function closeBook(quick) { const B = $('book'); if (B.hidden) return; vo.pause(); $('bf2').replaceChildren(); GV.live = true; const end = () => { B.hidden = true; }; if (quick || calm.matches) return end(); B.animate([{clipPath: 'inset(0 0 0 0 round 0)'}, {clipPath: bookBox()}], {duration: 520, easing: 'cubic-bezier(.7,0,.2,1)'}).onfinish = end; }
+$('bx').onclick = () => closeBook();
+$('bt2').addEventListener('click', e => { const t = e.target.closest('[data-turn]'), f = e.target.closest('[data-full]'); if (t) { nextBook(1); const L = need.length ? need.map(id => ALL.indexOf(BY[id])) : null, q = L ? L.indexOf(bookAt) : -1; openBook(L ? L[(q + 1) % L.length] : (bookAt + 1) % M); } if (f) { closeBook(true); fly([f.dataset.full], 0); } });
+addEventListener('message', e => { const f = $('bf2').firstChild; if (f && e.source === f.contentWindow && e.data && e.data.sg === 'start') $('bv').classList.add('live'); });
 $('pick').innerHTML = '<option value="home">Back to the site</option>' + STEPS.map(s => `<optgroup label="${s[0]}">` + s[2].map(m => `<option value="${m[0]}">${m[1]}</option>`).join('') + '</optgroup>').join('');
 
 // ---------- people ----------
-$('team').innerHTML = [['james', 'James Kinnaird', 'Founding Director'], ['bobby', 'Bobby Kapfumvuti', 'Metallurgist'], ['faro', 'Faro Dube', 'Metallurgist, Plant Operations']].map(p => `<figure><img src="ph/${p[0]}.jpg" alt="${p[1]}" loading="lazy" width="640" height="800"><b>${p[1]}</b><span>${p[2]}</span></figure>`).join('');
+{ // each person comes in like the commercial: in from the right, zooms up in front of the turning rays, settles, then moves off to the left
+  const WHO = [['james', 'James', 'Kinnaird', 'Founding Director'], ['bobby', 'Bobby', 'Kapfumvuti', 'Metallurgist'], ['faro', 'Faro', 'Dube', 'Metallurgist, Plant Operations']], box = $('team'), pic = [];
+  box.innerHTML = `<div class="ray" aria-hidden="true"><i></i></div><canvas aria-hidden="true"></canvas>${WHO.map((p, i) => `<figure hidden><img src="ph/cut-${p[0]}.webp" alt="${p[1]} ${p[2]}" width="${[591, 642, 817][i]}" height="1026"><figcaption><b>${p[1]}</b><b>${p[2]}</b><span>${p[3]}</span></figcaption></figure>`).join('')}`;
+  $('who').innerHTML = WHO.map((p, i) => `<button data-w="${i}" aria-pressed="false">${p[1]}</button>`).join('') + '<button id="wp" aria-label="Pause">❚❚</button>';
+  const F = [...box.querySelectorAll('figure')], cv = box.querySelector('canvas'), g = cv.getContext('2d'), ray = box.querySelector('.ray'); let at = -1, t0 = 0, vis = false, stop = false, last = 0, run = [];
+  const fit = f => { const c = f.lastElementChild, room = box.clientWidth * (box.clientWidth < 700 ? .92 : .56); c.style.zoom = 1; const w = c.scrollWidth; if (w > room) c.style.zoom = room / w; };
+  const lines = a => { const w = cv.width = box.clientWidth, h = cv.height = box.clientHeight; if (a < .02) return; g.fillStyle = `rgba(255,255,255,${a})`; const cx = w * (w < 700 ? .5 : .66), cy = h * .42, R = Math.hypot(w, h), n = 70; for (let i = 0; i < n; i++) { const an = (i + Math.random() * .9) / n * 6.283, r = Math.min(w, h) * (.46 + .3 * Math.random()), q = .003 + .012 * Math.random() ** 2; g.beginPath(); g.moveTo(cx + r * Math.cos(an), cy + r * Math.sin(an)); g.lineTo(cx + R * Math.cos(an - q), cy + R * Math.sin(an - q)); g.lineTo(cx + R * Math.cos(an + q), cy + R * Math.sin(an + q)); g.fill(); } };
+  const cue = (i, back) => {
+    const old = F[at], f = F[i = (i + 3) % 3]; if (i === at) return; at = i; t0 = performance.now(); run.forEach(a => a.cancel()); run = []; F.forEach(x => { x.hidden = x !== f && x !== old; }); fit(f);
+    [...$('who').querySelectorAll('[data-w]')].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const W = box.clientWidth, s = back ? -1 : 1; if (calm.matches) { if (old) old.hidden = true; return; }
+    if (old) { const a = old.animate([{transform: 'none', opacity: 1}, {transform: `translateX(${-s * W * 1.05}px)`, opacity: 1}], {duration: 620, easing: 'cubic-bezier(.6,0,.9,.5)', fill: 'forwards'}); run.push(a); a.onfinish = () => { old.hidden = true; a.cancel(); }; }
+    const d = old ? 260 : 0, [im, cap] = f.children;
+    run.push(im.animate([{transform: `translateX(${s * W}px) scale(.72)`, filter: 'blur(5px)', offset: 0}, {transform: 'translateX(0) scale(.8)', filter: 'blur(0)', offset: .26, easing: 'cubic-bezier(.2,.9,.3,1)'}, {transform: 'translateX(0) scale(1.26)', offset: .5, easing: 'cubic-bezier(.4,0,.3,1)'}, {transform: 'translateX(0) scale(1.24)', offset: .62, easing: 'cubic-bezier(.5,0,.2,1)'}, {transform: 'none', offset: 1}], {duration: 2100, delay: d, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'backwards'}));
+    [...cap.children].forEach((x, k) => run.push(x.animate([{transform: `translateX(${-s * W}px) skewX(${s * 14}deg)`}, {transform: 'translateX(10px) skewX(0)', offset: .8}, {transform: 'none'}], {duration: 520, delay: d + 1050 + k * 150, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'backwards'})));
+    run.push(ray.animate([{opacity: .5, transform: 'scale(1)'}, {opacity: 1, transform: 'scale(1.35)', offset: .45}, {opacity: .8, transform: 'scale(1)'}], {duration: 2100, delay: d, easing: 'ease-in-out', fill: 'backwards'}));
+  };
+  const tick = t => { if (!vis) return; requestAnimationFrame(tick); if (at < 0) { if (!box.matches('.fog:not(.melt)')) cue(0); return; } if (document.hidden || calm.matches) return; if (!$('book').hidden || !$('fly').hidden) { t0 = t; return; } const e = t - t0; if (t - last > 66) { last = t; const a = e < 500 ? e / 500 * .35 : e < 1700 ? .75 : Math.max(0, .75 - (e - 1700) / 900); lines(a); } if (stop) { if (e > 2600) t0 = t - 2600; } else if (e > 5600) cue(at + 1); };
+  new IntersectionObserver(e => { const v = e[e.length - 1].isIntersecting; if (v === vis) return; vis = v; if (v) { if (at >= 0) t0 = performance.now() - 2600; requestAnimationFrame(tick); } }, {root: home, threshold: .35}).observe(box);
+  $('who').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'wp') { stop = !stop; b.textContent = stop ? '▶' : '❚❚'; b.setAttribute('aria-label', stop ? 'Play' : 'Pause'); } else cue(+b.dataset.w, +b.dataset.w < at); };
+  let sx = null; box.addEventListener('pointerdown', e => { sx = e.clientX; }); addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) cue(at + (e.clientX < sx ? 1 : -1), e.clientX > sx); sx = null; }); addEventListener('pointercancel', () => { sx = null; });
+  new ResizeObserver(() => { if (at >= 0) fit(F[at]); }).observe(box); }
+{ // the award: a star runs clockwise round the frame and sparkles at one corner after another: top right, bottom right, bottom left, top left
+  const box = document.querySelector('.aw'), cv = box.querySelector('canvas'), g = cv.getContext('2d'), M = 60, OUT = 4; let vis = false, t0 = performance.now(), W = 0, H = 0, bits = [];
+  const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = box.clientWidth; H = box.clientHeight; cv.width = (W + M * 2) * d; cv.height = (H + M * 2) * d; g.setTransform(d, 0, 0, d, 0, 0); }; new ResizeObserver(size).observe(box);
+  const at = q => { // q in sides, 0 is the top left corner, clockwise; corners are rounded
+    q = (q % 4 + 4) % 4; const w = W + OUT * 2, h = H + OUT * 2, r = w * .05, S = [w, h, w, h], k = Math.floor(q), L = S[k], d = (q - k) * L, x0 = M - OUT, y0 = M - OUT; let u = d, v = 0; if (d < r) v = r - Math.sqrt(r * r - (r - d) ** 2); else if (d > L - r) v = r - Math.sqrt(r * r - (d - L + r) ** 2);
+    v *= .42; return k === 0 ? [x0 + u, y0 + v] : k === 1 ? [x0 + w - v, y0 + u] : k === 2 ? [x0 + w - u, y0 + h - v] : [x0 + v, y0 + h - u]; };
+  const star = (x, y, r, a, n = 5, k = .45) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const q = a + i * Math.PI / n, m = i % 2 ? r * k : r; g.lineTo(x + m * Math.sin(q), y - m * Math.cos(q)); } g.closePath(); };
+  const flash = (x, y, u) => { if (u <= 0 || u >= 1) return; const a = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** .8 || 0, R = Math.min(56, W * .24) * (.35 + .65 * a); g.globalAlpha = a; const q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, 'rgba(255,250,215,.95)'); q.addColorStop(.3, 'rgba(255,214,60,.5)'); q.addColorStop(1, 'rgba(255,180,0,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.fillStyle = '#fff'; star(x, y, R, u * .5, 4, .07); g.fill(); star(x, y, R * .55, u * .5 + .785, 4, .1); g.fill(); g.globalAlpha = 1; };
+  const RUN = 6200, REST = 1300, ONE = RUN + REST; let last = -1, prev = t0;
+  const frame = t => { if (!vis) return; requestAnimationFrame(frame); if (document.hidden || !W) return; const dt = Math.min(.05, (t - prev) / 1000); prev = t; g.clearRect(0, 0, W + M * 2, H + M * 2);
+    const n = Math.floor((t - t0) / ONE), e = (t - t0) % ONE, u = Math.min(1, e / RUN), go = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2, q = n * 5 + go * 5, fast = Math.min(1, 4 * Math.min(u, 1 - u)), [x, y] = at(q); // one whole lap and one more side each time
+    g.lineCap = 'round'; for (const [c, o] of [['#00d455', -4], ['#ffd200', 0], ['#ff3b3d', 4]]) for (let i = 0; i < 16; i++) { const A = at(q - i * .034 * fast), B = at(q - (i + 1) * .034 * fast), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy); if (l < .3) continue; const nx = -dy / l * o, ny = dx / l * o; g.globalAlpha = (1 - i / 16) ** 1.6 * .95; g.strokeStyle = c; g.lineWidth = 4 * (1 - i / 18); g.beginPath(); g.moveTo(A[0] + nx, A[1] + ny); g.lineTo(B[0] + nx, B[1] + ny); g.stroke(); } g.globalAlpha = 1;
+    if (e > RUN && last !== n) { last = n; for (let i = 0; i < 22; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 95; bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: .6 + Math.random() * .8, r: 2 + Math.random() * 4.5, c: ['#fff', '#ffd200', '#00d455', '#ff4a4c'][i % 4]}); } }
+    if (Math.random() < fast * .3) bits.push({x, y, vx: Math.random() * 24 - 12, vy: Math.random() * 24 - 12, t: 0, d: .7, r: 1.5 + Math.random() * 2, c: '#ffe27a'});
+    bits = bits.filter(b => (b.t += dt) < b.d); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= .97; b.vy = b.vy * .97 + 30 * dt; g.globalAlpha = (1 - b.t / b.d) * (.6 + .4 * Math.sin(b.t * 30)); g.fillStyle = b.c; star(b.x, b.y, b.r * 1.6, b.t * 3, 4, .3); g.fill(); } g.globalAlpha = 1;
+    flash(x, y, (e - RUN + 120) / (REST + 100)); const r = 13 + 4 * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (e - RUN) / REST)))); g.shadowColor = '#ffcf33'; g.shadowBlur = 16; g.fillStyle = '#ffd83a'; star(x, y, r, q * 1.6); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff8d0'; star(x, y, r * .5, q * 1.6); g.fill(); };
+  new IntersectionObserver(e => { const v = e[e.length - 1].isIntersecting && !calm.matches; if (v === vis) return; vis = v; if (v) { prev = performance.now(); requestAnimationFrame(frame); } }, {root: home}).observe(box); }
 const CR = [[40, '+', 'Zimbabwe', BLUE], [20, '', 'Zambia', TEAL], [3, '', 'Tanzania', GOLD]];
 $('hats').innerHTML = CR.map(c => `<svg viewBox="0 0 24 18" style="--c:${c[3]}"><path d="M3 13a9 9 0 0 1 6-8.500V9h1.500V2.800h3V9H15V4.500A9 9 0 0 1 21 13zM1 14.300h22V17H1z"/></svg>`.repeat(c[0])).join('');
 $('hk').innerHTML = CR.map(c => `<li style="--c:${c[3]}"><i></i><b>${c[0]}${c[1]}</b>${c[2]}</li>`).join('');
-{ const h = [...$('hats').children]; new IntersectionObserver((e, ob) => { if (!e[0].isIntersecting) return; ob.disconnect(); if (calm.matches) return h.forEach(x => x.classList.add('on')); let i = 0; const t = setInterval(() => { h[i++].classList.add('on'); [...$('hk').children].forEach((li, j) => { const from = [0, 40, 60][j]; li.children[1].textContent = cl(i - from, 0, CR[j][0]) + (i - from >= CR[j][0] ? CR[j][1] : ''); }); if (i >= h.length) clearInterval(t); }, 32); }, {root: home, threshold: .5}).observe($('hats')); }
+{ const h = [...$('hats').children]; new IntersectionObserver((e, ob) => { if (!e[e.length - 1].isIntersecting) return; ob.disconnect(); if (calm.matches) return h.forEach(x => x.classList.add('on')); let i = 0; const t = setInterval(() => { h[i++].classList.add('on'); [...$('hk').children].forEach((li, j) => { const from = [0, 40, 60][j]; li.children[1].textContent = cl(i - from, 0, CR[j][0]) + (i - from >= CR[j][0] ? CR[j][1] : ''); }); if (i >= h.length) clearInterval(t); }, 32); }, {root: home, threshold: .5}).observe($('hats')); }
 $('crewph').innerHTML = [['c1', 'Four men in front of a blue leach tank'], ['c4', 'Two men beside an elution column'], ['c2', 'Three crew members at an elution unit'], ['c3', 'Handshake in front of a tank']].map(c => `<img src="ph/${c[0]}.jpg" alt="${c[1]}" loading="lazy">`).join('');
 
-// ---------- plan a plant ----------
-const bf = $('bf');
-function label() {
-  const raw = 20 * Math.pow(60, $('br').value / 100), t = raw < 100 ? Math.round(raw / 5) * 5 : raw < 400 ? Math.round(raw / 10) * 10 : Math.round(raw / 50) * 50, src = bf.src.value, at = bf.at.value, f = v => Math.round(v).toLocaleString('en');
-  const L = [src === 'dump' ? 'hydro' : t >= 100 ? 'crush' : 'jaw', 'ball', t <= 40 ? 'pachuka' : 'cip', 'boiler'], nm = i => i === 'cip' ? (t >= 500 ? 'CIL plant' : 'CIP plant') : BY[i][1], text = `Hello Spartan Gold, I am planning a plant.\nSize: ${f(t)} tons of ore a day\nFeed: ${src === 'dump' ? 'old dump' : 'hard rock'}\nCountry: ${at}\nLine-up: ${L.map(nm).join(', ')}`;
-  $('bt').textContent = f(t);
-  $('label').innerHTML = `<h3>A likely line-up</h3><ul id="lm">${L.map(i => `<li><img src="img/${i}.jpg" alt="">${nm(i)}</li>`).join('')}</ul><div class="fig"><div><b>${t / 24 < 10 ? (t / 24).toFixed(1) : f(t / 24)}</b>tons an hour</div><div><b>${f(t * 30)}</b>tons in 30 days</div></div><p>At full rate with no stops. A starting point, not a quote.</p><div class="rw"><a class="btn" style="display:flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/263774389788?text=${encodeURIComponent(text)}">Send on WhatsApp</a><button class="btn b" type="button" id="cp">Copy</button></div>`;
-  $('cp').onclick = e => { const b = e.target; navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Not allowed here'; }); };
+// ---------- ore finder: brings the machines a plant would need to the front ----------
+const pf = $('plan'); let land = 'Zimbabwe';
+function label(jump) {
+  const raw = 20 * Math.pow(60, $('br').value / 100), t = raw < 100 ? Math.round(raw / 5) * 5 : raw < 400 ? Math.round(raw / 10) * 10 : Math.round(raw / 50) * 50, src = pf.src.value, f = v => Math.round(v).toLocaleString('en'), was = need.join();
+  $('tf').hidden = $('need').hidden = !src; $('bt').textContent = f(t);
+  need = !src ? [] : [src === 'dump' ? 'hydro' : t >= 100 ? 'crush' : 'jaw', 'ball', t <= 40 ? 'pachuka' : 'cip', 'boiler'];
+  if (need.join() !== was || jump) { const c = sel; LIST = need.length ? need.map(id => ALL.indexOf(BY[id])) : EVERY; sv = tv = Math.max(0, LIST.indexOf(c)); vel = 0; grow = 0; sel = LIST[sv]; info(); stay(need.length ? 5000 : 3000); } wake(); if (!src) return;
+  const nm = i => i === 'cip' ? (t >= 500 ? 'CIL plant' : 'CIP plant') : BY[i][1], text = `Hello Spartan Gold, I am planning a plant.\nSize: ${f(t)} tons of ore a day\nFeed: ${src === 'dump' ? 'old dump' : 'hard rock'}\nCountry: ${land}\nLine-up: ${need.map(nm).join(', ')}`;
+  $('label').innerHTML = `<div><h3>For ${f(t)} tons a day of ${src === 'dump' ? 'old dump' : 'hard rock'}</h3><p>A likely line-up. A starting point, not a quote.</p><div class="fig"><div><b>${t / 24 < 10 ? (t / 24).toFixed(1) : f(t / 24)}</b>tons an hour</div><div><b>${f(t * 30)}</b>tons in 30 days</div></div></div><ol id="lm">${need.map((i, k) => `<li><button data-open="${ALL.indexOf(BY[i])}"><img src="img/${i}.jpg" alt=""><span><i>${k + 1}</i>${nm(i)}</span></button></li>`).join('')}</ol><div class="snd"><label>Where? <select id="ld">${['Zimbabwe', 'Zambia', 'Tanzania', 'Another country'].map(c => `<option${c === land ? ' selected' : ''}>${c}</option>`).join('')}</select></label><a class="btn" target="_blank" rel="noopener" href="https://wa.me/263774389788?text=${encodeURIComponent(text)}">Send on WhatsApp</a></div>`;
+  $('ld').onchange = e => { land = e.target.value; label(); };
 }
-bf.addEventListener('input', label); bf.addEventListener('submit', e => e.preventDefault()); label();
+pf.addEventListener('input', e => label(e.target.name === 'src')); pf.addEventListener('submit', e => e.preventDefault());
 
 // ---------- moving between views ----------
 // One shared player for the recorded narration, unlocked by the first tap so phones allow it to play.
 const vo = window.sgVoice = new Audio();
 addEventListener('click', () => { if (vo.src) return; vo.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='; vo.play().catch(() => {}); }, {once: true, capture: true});
 const mkFrame = (box, src, title) => { vo.pause(); box.replaceChildren(); const f = document.createElement('iframe'); f.title = title; f.allow = 'fullscreen; autoplay'; f.src = src; box.append(f); };
-let cur = 'home', keep = 0;
+let cur = 'home', keep = 0; label();
 function show(id, push) {
   if (!BY[id]) id = 'home'; if (id !== cur) handsOff();
-  if (id === cur) return; if (cur === 'home') keep = home.scrollTop; cur = id;
+  closeBook(true); if (id === cur) return; if (cur === 'home') keep = home.scrollTop; cur = id;
   home.hidden = id !== 'home'; $('frame').hidden = $('lang').hidden = id === 'home';
   if (id === 'home') { vo.pause(); $('frame').replaceChildren(); home.scrollTop = keep; size(); } else mkFrame($('frame'), id + '/index.html', BY[id][1]);
   $('pick').hidden = id === 'home'; $('menu').hidden = id !== 'home'; if (id !== 'home') $('pick').value = id;
@@ -205,7 +311,8 @@ document.addEventListener('click', e => {
   else if (b = q('[data-c]')) hands(b.dataset.c);
   else if (b = q('[data-d]')) details(+b.dataset.d);
   else if (b = q('[data-i]')) { pick(+b.dataset.i); if (X.on) details(+b.dataset.i); }
-  else if (b = q('[data-s]')) spinTo(sel + +b.dataset.s);
+  else if (b = q('[data-s]')) nextBook(+b.dataset.s);
+  else if (b = q('[data-open]')) openBook(+b.dataset.open);
   else if (b = q('[data-m]')) { if (!dragged) spinTo(+b.dataset.m); }
   else if (b = q('[data-to]')) to(b.dataset.to);
   else hit = false;
@@ -224,7 +331,7 @@ function fly(ids, i, p = null) {
 function endFly(id) { vo.pause(); $('fly').hidden = true; $('ff').replaceChildren(); GV.live = true; if (id) show(id, true); else if (cur !== 'home') mkFrame($('frame'), cur + '/index.html', BY[cur][1]); }
 $('fp').onclick = () => fly(list, at - 1, plant); $('fx').onclick = () => fly(list, at + 1, plant);
 $('fc').onclick = () => endFly(); $('fo').onclick = () => endFly(list[at]);
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('dlg').hidden) $('dlg').hidden = true; else if (!$('chat').hidden) closeChat(); else if (!$('fly').hidden) endFly(); else handsOff(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('dlg').hidden) $('dlg').hidden = true; else if (!$('book').hidden) closeBook(); else if (!$('chat').hidden) closeChat(); else if (!$('fly').hidden) endFly(); else handsOff(); });
 addEventListener('message', e => {
   const f = $('ff').firstChild; if (!f || e.source !== f.contentWindow || !e.data || e.data.sg !== 'end') return;
   if (list.length > 1) { if (at < list.length - 1) fly(list, at + 1, plant); else endFly(); }
@@ -234,9 +341,15 @@ addEventListener('message', e => {
 const au = $('bgm'); au.volume = .3;
 vo.addEventListener('play', () => { au.volume = .08; }); // music drops under the voice
 for (const e of ['pause', 'ended']) vo.addEventListener(e, () => { au.volume = .3; });
-const ui = () => { const on = !au.paused; $('snd').setAttribute('aria-pressed', on); $('snd').lastElementChild.textContent = on ? 'Music on' : 'Play music'; };
-$('snd').onclick = () => { if (au.paused) au.play().catch(() => {}); else au.pause(); };
+let want = true; try { want = localStorage.getItem('sgMusic') !== 'off'; } catch (e) {}
+const ui = () => { const on = !au.paused; $('snd').setAttribute('aria-pressed', on); $('snd').setAttribute('aria-label', on ? 'Music is on. Turn it off' : 'Music is off. Turn it on'); $('snd').lastElementChild.textContent = on ? 'Music on' : 'Play music'; };
+const tune = on => { want = on; try { localStorage.setItem('sgMusic', on ? 'on' : 'off'); } catch (e) {} if (on) au.play().catch(() => {}); else au.pause(); };
+$('snd').onclick = () => tune(au.paused);
 au.onplay = au.onpause = ui; ui();
+// on from the start; a browser that blocks sound before a touch gets it with the first tap anywhere
+const wakeUp = e => { if (!want || !au.paused || document.hidden) return; if (e && e.target.closest && e.target.closest('#snd')) return; au.play().catch(() => {}); };
+wakeUp(); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wakeUp, {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => { if (document.hidden) au.pause(); else wakeUp(); }); // silent while the page is in the background
 
 // ---------- chat helper: fixed answers taken from the company profile ----------
 const PHONES = 'Zimbabwe: +263 774 389 788\nZambia: +260 774 097 179\nTanzania: +255 760 017 648';
@@ -299,4 +412,38 @@ $('cx').onclick = closeChat;
 $('ask').onsubmit = e => { e.preventDefault(); const v = $('q').value.trim(); if (!v) return; $('q').value = ''; reply(v); };
 
 pick(1); size(); document.fonts.ready.then(size); show(location.hash.slice(1) || 'home');
+
+// ---------- first look: headings type themselves on, then the boxes dissolve in ----------
+if (!calm.matches && 'IntersectionObserver' in window) {
+  // Types the words into place. The rest of the line is there but hidden, so nothing on the page moves.
+  const type = (el, ms, mark = () => {}) => new Promise(done => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), T = []; while (w.nextNode()) if (w.currentNode.data.trim()) T.push(w.currentNode);
+    const parts = T.map(n => { const s = n.data, rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = s; n.data = ''; n.after(rest); return {n, s, rest}; });
+    const all = parts.reduce((a, p) => a + p.s.length, 0), caret = document.createElement('span'); caret.className = 'caret'; el.classList.remove('wait'); let t0 = 0, shown = 0, told = false;
+    const step = now => {
+      t0 = t0 || now; const k = Math.min(all, Math.floor((now - t0) / ms)); if (k !== shown || !caret.parentNode) { shown = k; let left = k; for (const p of parts) { const c = Math.min(p.s.length, left); left -= c; if (p.n.data.length !== c) { p.n.data = p.s.slice(0, c); p.rest.textContent = p.s.slice(c); } if (c && c < p.s.length || !left && c === p.s.length || !k) { p.n.after(caret); if (!left) break; } } }
+      if (!told && k >= all * .5) { told = true; mark(); }
+      if (k < all) return requestAnimationFrame(step);
+      parts.forEach(p => { p.n.data = p.s; p.rest.remove(); }); setTimeout(() => { caret.remove(); done(); }, 450);
+    }; requestAnimationFrame(step);
+  });
+  const pace = (el, ms, most) => Math.min(ms, most / Math.max(1, el.textContent.trim().length));
+  // section, heading, boxes, text inside each box
+  [['#do', 'h2', '#sect article', 'h3,p'], ['#wheel', 'h2', '.lead,#plan,#shelf,.low', ''], ['#people', 'h2', '.team,#who,.crew', ''], ['#words', 'blockquote', 'figcaption,#crewph img', ''], ['#drive', 'h2', '.dv dt,.dv dd,.dv figure', 'self'], ['#contact', 'h2', '.ct>div', '']].forEach(([s, h, b, txt]) => {
+    const S = document.querySelector(s), head = S && S.querySelector(h); if (!head) return; const boxes = [...S.querySelectorAll(b)]; let go; const begun = new Promise(r => { go = r; }); let last = 0;
+    head.classList.add('wait'); const own = x => txt === 'self' && !x.querySelector('img'); boxes.forEach(x => { if (own(x)) return x.classList.add('wait'); x.classList.add('fog'); if (!x.matches('img,#shelf') && !x.querySelector('img')) x.classList.add('soft'); if (txt && txt !== 'self') x.querySelectorAll(txt).forEach(t => t.classList.add('wait')); });
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; const x = e.target; io.unobserve(x);
+      if (x === head) return type(head, pace(head, 85, 2600), go);
+      if (head.getBoundingClientRect().bottom < 60) go(); // jumped past the heading: do not wait for it
+      begun.then(() => { const now = performance.now(), at = Math.max(now, last + (own(x) ? 420 : 260)); last = at; setTimeout(async () => {
+        if (own(x)) return type(x, pace(x, 26, 2000));
+        x.classList.add('melt'); const T = txt && txt !== 'self' ? [...x.querySelectorAll(txt)] : []; x.addEventListener('animationend', a => { if (a.target === x) x.classList.remove('fog', 'melt', 'soft'); });
+        setTimeout(() => x.classList.remove('fog', 'melt', 'soft'), 2200); // never leave a box hidden
+        await new Promise(r => setTimeout(r, 420)); for (const t of T) await type(t, pace(t, /H3|B/.test(t.tagName) ? 45 : 24, 1500));
+      }, at - now); });
+    }), {root: home, threshold: 0, rootMargin: '0px 0px -12% 0px'});
+    io.observe(head); boxes.forEach(x => io.observe(x));
+  });
+}
 }
